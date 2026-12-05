@@ -162,7 +162,7 @@ function formatDate(value) {
 
       <div class="document-list">
         <div v-if="loadingDocuments" class="document-skeleton" v-for="n in 3" :key="n"></div>
-        <p v-else-if="!documents.length" class="empty-documents">尚未添加资料。<br />支持 PDF、DOCX、TXT 和 MD。</p>
+        <p v-else-if="!documents.length" class="empty-documents">尚未添加资料。<br />支持 PDF（含扫描件）、DOCX、TXT 和 MD。</p>
         <article v-for="document in documents" v-else :key="document.id" class="document-item">
           <div class="file-glyph">{{ document.file_type.toUpperCase().slice(0, 4) }}</div>
           <div class="document-info">
@@ -170,6 +170,14 @@ function formatDate(value) {
             <span v-if="document.status === 'ready'">{{ document.chunks_count }} 个片段 · {{ formatBytes(document.file_size) }}</span>
             <span v-else-if="document.status === 'failed'" class="status-failed" :title="document.error_message">处理失败 · {{ document.error_message }}</span>
             <span v-else>正在处理…</span>
+            <details v-if="document.parse_warnings?.length" class="parse-warnings">
+              <summary>有 {{ document.parse_warnings.length }} 项解析提示</summary>
+              <ul>
+                <li v-for="(warning, warningIndex) in document.parse_warnings" :key="warningIndex">
+                  {{ warning.message }}
+                </li>
+              </ul>
+            </details>
           </div>
           <button class="delete-button" :aria-label="`删除 ${document.original_name}`" @click="removeDocument(document)">×</button>
         </article>
@@ -216,10 +224,13 @@ function formatDate(value) {
                 <p>回答依据</p>
                 <details v-for="source in message.sources" :key="source.index">
                   <summary>
-                    <span>[资料{{ source.index }}] {{ source.document_name }}</span>
+                    <span>
+                      [资料{{ source.index }}] {{ source.document_name }}
+                      <span v-if="source.location" class="source-location">{{ source.location }}</span>
+                    </span>
                     <small>排序分 {{ Math.round((source.rerank_score ?? source.similarity) * 100) }}%</small>
                   </summary>
-                  <blockquote>{{ source.excerpt }}{{ source.excerpt.length >= 180 ? '…' : '' }}</blockquote>
+                  <blockquote>{{ source.excerpt }}{{ source.excerpt.length >= 800 ? '…' : '' }}</blockquote>
                 </details>
               </div>
             </div>

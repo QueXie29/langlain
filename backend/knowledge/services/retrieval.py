@@ -8,6 +8,8 @@ from pgvector.django import CosineDistance
 
 from knowledge.models import Document, DocumentChunk
 
+from .source_documents import source_location, source_metadata
+
 
 class UserDocumentRetriever(BaseRetriever):
     """Adapt the existing owner-scoped pgvector query to LangChain Documents."""
@@ -35,10 +37,12 @@ class UserDocumentRetriever(BaseRetriever):
             RetrievedDocument(
                 page_content=chunk.content,
                 metadata={
+                    **source_metadata(chunk.metadata),
                     "document_id": chunk.document_id,
                     "document_name": chunk.document.original_name,
                     "chunk_index": chunk.chunk_index,
                     "similarity": round(1.0 - float(chunk.distance), 4),
+                    "location": source_location(chunk.metadata),
                 },
             )
             for chunk in matches

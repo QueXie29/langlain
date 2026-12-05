@@ -166,6 +166,23 @@ class RAGGuardrailTests(SimpleTestCase):
                 answer_question(SimpleNamespace(id=1), "问题", client)
         self.assertFalse(client.chat_called)
 
+    @patch("knowledge.services.retrieval.DocumentChunk.objects.filter")
+    def test_source_locations_reach_context_and_answer_without_internal_fields(self, mock_filter):
+        chunk = self._chunk()
+        chunk.metadata = {
+            "page_number": 3, "page_count": 6, "block_type": "page",
+            "section_path": ["安装", "Windows"], "parser": "pypdf",
+            "embedding_model": "internal-model", "storage_path": "private/path.pdf",
+        }
+        mock_filter.return_value = FakeQuerySet([chunk])
+        client = FakeClient("答案。[资料1]")
+        result = answer_question(SimpleNamespace(id=1), "问题", client)
+        self.assertEqual(result.sources[0]["page_number"], 3)
+        self.assertEqual(result.sources[0]["location"], "第 3 页 · 安装 / Windows")
+        self.assertIn("位置：第 3 页 · 安装 / Windows", client.messages[1].content)
+        self.assertNotIn("embedding_model", result.sources[0])
+        self.assertNotIn("storage_path", result.sources[0])
+
     @staticmethod
     def _chunk():
         document = SimpleNamespace(original_name="说明.md")
@@ -175,4 +192,5 @@ class RAGGuardrailTests(SimpleTestCase):
             chunk_index=0,
             content="这里是可验证的资料内容。",
             distance=0.2,
+            metadata={},
         )

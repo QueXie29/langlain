@@ -12,6 +12,7 @@ from django.test import TestCase, override_settings
 from knowledge.models import Document, DocumentChunk
 from knowledge.services.ingestion import ingest_document
 from knowledge.services.qwen import ModelServiceError
+from knowledge.tests.test_parsers import SCAN_FIXTURE
 
 
 class ReindexDocumentTests(TestCase):
@@ -56,6 +57,24 @@ class ReindexDocumentTests(TestCase):
         self.assertIn("embedding_model", self.document.chunks.get().metadata)
         self.assertNotIn("embedding_model", other.chunks.get().metadata)
         self.assertEqual(other.chunks.get().content, "旧片段")
+
+    def test_reindex_recovers_a_scan_with_pre_ocr_diagnostics(self):
+        self.document.original_name = "travel.pdf"
+        self.document.file_type = "pdf"
+        self.document.status = Document.Status.FAILED
+        self.document.parse_warnings = [{"code": "pdf_suspected_scan", "page_number": 1}]
+        self.document.file.save("travel.pdf", ContentFile(SCAN_FIXTURE.read_bytes()))
+        original_file = self.document.file.name
+
+        call_command("reindex_documents", user_id=self.owner.pk, stdout=StringIO(), stderr=StringIO())
+
+        self.document.refresh_from_db()
+        self.assertEqual(self.document.status, Document.Status.READY)
+        self.assertEqual(self.document.file.name, original_file)
+        self.assertEqual(self.document.parse_warnings, [])
+        chunk = self.document.chunks.get()
+        self.assertEqual(chunk.metadata["extraction_method"], "ocr")
+        self.assertIn("住宿上限", chunk.content)
 
     def test_failed_reindex_retains_source_and_old_chunks_but_disables_document(self):
         self.model_client.embed.side_effect = ModelServiceError("千问请求超时")

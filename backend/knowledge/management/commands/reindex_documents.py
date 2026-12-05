@@ -39,6 +39,8 @@ class Command(BaseCommand):
             else:
                 succeeded += 1
                 self.stdout.write(f"文档 {document.pk} 已重建，共 {document.chunks_count} 个片段。")
+            for warning in document.parse_warnings:
+                self.stderr.write(f"文档 {document.pk} 解析提示：{warning['message']}")
         self.stdout.write(f"完成：成功 {succeeded}，失败 {failed}。")
         if failed:
             raise CommandError("部分文档重建失败，修复错误后可以再次运行此命令。")

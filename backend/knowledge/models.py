@@ -17,6 +17,7 @@ class Document(models.Model):
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PROCESSING)
     chunks_count = models.PositiveIntegerField(default=0)       # 块数量
     error_message = models.CharField(max_length=500, blank=True)  # 错误信息
+    parse_warnings = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

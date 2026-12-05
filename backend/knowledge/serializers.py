@@ -46,6 +46,7 @@ class DocumentSerializer(serializers.ModelSerializer):
             "status",
             "chunks_count",
             "error_message",
+            "parse_warnings",
             "created_at",
             "updated_at",
         )
