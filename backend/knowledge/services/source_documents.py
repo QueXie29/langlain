@@ -37,7 +37,7 @@ SOURCE_METADATA_FIELDS = (
     "file_type", "parser", "parser_version", "encoding", "block_type", "block_index",
     "section_path", "heading_level", "code_language", "page_number", "page_count", "extraction_method", "image_index",
     "line_start", "line_end", "paragraph_index", "table_index", "table_rows",
-    "table_columns", "part_index", "part_count",
+    "table_columns", "part_index", "part_count", "block_count", "paragraph_end",
 )
 
 
@@ -58,7 +58,8 @@ def source_location(metadata: dict) -> str:
     elif metadata.get("table_index"):
         parts.append(f"表格 {metadata['table_index']}")
     elif metadata.get("paragraph_index"):
-        parts.append(f"段落 {metadata['paragraph_index']}")
+        start, end = metadata["paragraph_index"], metadata.get("paragraph_end", metadata["paragraph_index"])
+        parts.append(f"段落 {start}" if start == end else f"段落 {start}–{end}")
     if metadata.get("section_path"):
         parts.append(" / ".join(metadata["section_path"]))
     return " · ".join(parts)

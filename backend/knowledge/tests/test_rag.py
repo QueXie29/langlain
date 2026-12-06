@@ -150,6 +150,17 @@ class RAGGuardrailTests(SimpleTestCase):
         self.assertNotIn(first.content, client.messages[1].content)
 
     @patch("knowledge.services.retrieval.DocumentChunk.objects.filter")
+    def test_reranker_sees_section_path_but_context_keeps_stored_text(self, mock_filter):
+        chunk = self._chunk()
+        chunk.content = "运行以下命令即可。"
+        chunk.metadata = {"section_path": ["手册", "安装"]}
+        mock_filter.return_value = FakeQuerySet([chunk])
+        client = FakeClient("答案。[资料1]")
+        result = answer_question(SimpleNamespace(id=1), "怎么安装？", client)
+        self.assertEqual(client.rerank_texts, ["章节：手册 > 安装\n\n运行以下命令即可。"])
+        self.assertEqual(result.sources[0]["excerpt"], "运行以下命令即可。")
+
+    @patch("knowledge.services.retrieval.DocumentChunk.objects.filter")
     def test_empty_reranking_refuses_without_generation(self, mock_filter):
         mock_filter.return_value = FakeQuerySet([self._chunk()])
         client = FakeClient()

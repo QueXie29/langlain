@@ -5,7 +5,7 @@ from django.db import transaction
 
 from knowledge.models import Document, DocumentChunk
 
-from .chunking import chunk_document
+from .chunking import chunk_document, contextual_text
 from .qwen import QwenClient
 from .parsers import DocumentParseError, parse_document
 
@@ -37,7 +37,9 @@ def ingest_document(document: Document, client: QwenClient | None = None) -> Non
         embeddings: list[list[float]] = []
         batch_size = 16
         for start in range(0, len(chunks), batch_size):
-            embeddings.extend(client.embed([chunk.page_content for chunk in chunks[start : start + batch_size]]))
+            batch = chunks[start : start + batch_size]
+            # Embed with the heading path; store the verbatim text for citations.
+            embeddings.extend(client.embed([contextual_text(chunk.page_content, chunk.metadata) for chunk in batch]))
 
         with transaction.atomic():
             document.chunks.all().delete()

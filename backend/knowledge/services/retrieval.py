@@ -8,6 +8,7 @@ from pgvector.django import CosineDistance
 
 from knowledge.models import Document, DocumentChunk
 
+from .chunking import contextual_text
 from .source_documents import source_location, source_metadata
 
 
@@ -49,7 +50,9 @@ class UserDocumentRetriever(BaseRetriever):
         ]
         if not candidates:
             return []
-        ranking = self.client.rerank(query, [doc.page_content for doc in candidates], settings.RAG_TOP_K)
+        ranking = self.client.rerank(
+            query, [contextual_text(doc.page_content, doc.metadata) for doc in candidates], settings.RAG_TOP_K,
+        )
         results = []
         for index, score in ranking:
             doc = candidates[index]
